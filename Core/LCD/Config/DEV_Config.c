@@ -40,16 +40,20 @@ note:
 DEV_Encoder_t encoder;
 Dev_Menu_e menu_select;
 Dev_Auto_menu auto_select;
+Dev_Settings_menu settings_select;
 Dev_JogStep_e jog_step;
 Dev_Camera_t hcamera = {
 		.menu_pointer = 1,
 		.step_count = 0,
-		.steps_per_mm = 3200,//1/16microstep 200 steps
+		.steps_per_mm = STEPS_PER_MM,//1/16microstep 200 steps
 		.direction = 1,
 		.position = 0,
 		.accelerate = 1,
 		.running = false,
-		.photo_count = 0
+		.photo_count = 0,
+		.move_delay = MOVE_TIME_MS,
+		.exp_delay = EXP_TIME_MS,
+		.debounce_delay = DEBOUNCE_TIME_MS
 };
 
 void DEV_delay_ms(uint16_t xms )
@@ -172,13 +176,13 @@ void DEV_Auto_Process(void)
 		{
 
 		}
-		HAL_Delay(2500);
+		HAL_Delay(hcamera.move_delay);
 		HAL_GPIO_WritePin(TRIG1_GPIO_Port, TRIG1_Pin, 1);
 		//HAL_GPIO_WritePin(TRIG2_GPIO_Port, TRIG2_Pin, 1);
 		HAL_Delay(500);
 		HAL_GPIO_WritePin(TRIG1_GPIO_Port, TRIG1_Pin, 0);
 		//HAL_GPIO_WritePin(TRIG2_GPIO_Port, TRIG2_Pin, 0);
-		HAL_Delay(2500);
+		HAL_Delay(hcamera.exp_delay);
 		LCD_Update();
 	}
 	hcamera.photo_progress = 0;

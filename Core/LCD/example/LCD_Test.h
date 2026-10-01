@@ -35,6 +35,11 @@
 #include "Config/Debug.h"
 #include <stdlib.h> // malloc() free()
 
+#define QFRAME 27520
+#define MAIN_MENU_MAX_ELEMENTS 3
+#define SETTINGS_MENU_MAX_ELEMENTS 4
+#define MAX_JOG_STEPS 6
+
 void LCD_0in96_test(void);
 
 void LCD_1in14_test(void);

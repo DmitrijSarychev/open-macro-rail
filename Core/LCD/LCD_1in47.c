@@ -12,6 +12,7 @@
  *
  ******************************************************************************/
 #include "LCD_1in47.h"
+#include "example/LCD_Test.h"
 #include "Config/DEV_Config.h"
 #include "GUI_DEV/GUI_Paint.h"
 
@@ -277,7 +278,7 @@ void LCD_1IN47_Clear(uint16_t Color)
 	LCD_1IN47_CS_0;
 	for(uint32_t j = 0; j < 4; j++)
 	{
-		HAL_SPI_Transmit(&hspi1, (uint8_t*)display_buffer, 27520, 100);
+		HAL_SPI_Transmit(&hspi1, (uint8_t*)display_buffer, QFRAME, 100);
 	}
 	LCD_1IN47_CS_1;
 }
@@ -292,7 +293,7 @@ void LCD_1IN47_Display(uint16_t X, uint16_t Y, uint16_t *Image)
     DEV_Digital_Write(DEV_DC_PIN, 1);
 
     LCD_1IN47_CS_0;
-	HAL_SPI_Transmit(&hspi1, (uint8_t*)Image, 27520, 100);
+	HAL_SPI_Transmit(&hspi1, (uint8_t*)Image, QFRAME, 100);
 	/*HAL_SPI_Transmit(&hspi1, (uint8_t*)Image, 27520, 100);
 	HAL_SPI_Transmit(&hspi1, (uint8_t*)Image, 27520, 100);
 	HAL_SPI_Transmit(&hspi1, (uint8_t*)Image, 27520, 100);*/

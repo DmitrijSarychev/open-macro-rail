@@ -39,7 +39,7 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-#define DEBOUNCE_TIME_MS 75
+
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -176,7 +176,7 @@ void SystemClock_Config(void)
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 {
   uint32_t current_time = HAL_GetTick();
-  if(current_time - last_interrupt_time > DEBOUNCE_TIME_MS)
+  if(current_time - last_interrupt_time > hcamera.debounce_delay)
   {
     if(GPIO_Pin == BUTTON_Pin)
     {
@@ -184,9 +184,10 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
       {
       case MAIN_MENU:
         menu_select = hcamera.menu_pointer;
+        hcamera.menu_pointer = 1;
         break;//MAIN_MENU
       case MANUAL_MENU:
-        //set steps, reconfigure timer
+    	hcamera.menu_pointer = 1;
         break;//MANUAL_MENU
 
       case AUTO_MENU:
@@ -224,25 +225,27 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
         break;//AUTO_MENU
 
       case SETTINGS_MENU:
-
+    	  if(settings_select == NOTHING)
+    		  settings_select = hcamera.menu_pointer;
         break;//SETTINGS_MENU
 
       case PROCESS_MENU:
 
         break;//PROCESS_MENU
       }
-      hcamera.menu_pointer = 1;
 
     }
     //UP button pressed
     if(GPIO_Pin == DOWN_BUTTON_Pin)
     {
-      hcamera.menu_pointer++;
+    	if(settings_select == NOTHING)
+    		hcamera.menu_pointer++;
     }
     //DOWN button pressed
     if((GPIO_Pin == UP_BUTTON_Pin) && (hcamera.menu_pointer > 1))
     {
-      hcamera.menu_pointer--;
+    	if(settings_select == NOTHING)
+    		hcamera.menu_pointer--;
     }
 
     //RET button
@@ -251,28 +254,45 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
       switch(menu_select)
       {
       case MAIN_MENU:
-        //no going back
+    	  hcamera.menu_pointer = 1;
         break;//MAIN_MENU
       case MANUAL_MENU:
         menu_select = MAIN_MENU;
+        hcamera.menu_pointer = 1;
         break;//MANUAL_MENU
 
       case AUTO_MENU:
         if(auto_select != BEGINNING)
-          auto_select = BEGINNING;
+        {
+            DEV_StopPWM();
+            auto_process = 0;
+            hcamera.photo_count = 0;
+            hcamera.photo_progress = 0;
+            auto_select = BEGINNING;
+        }
         else
+        {
           menu_select = MAIN_MENU;
+          hcamera.menu_pointer = 1;
+        }
         break;//AUTO_MENU
 
       case SETTINGS_MENU:
-        menu_select = MAIN_MENU;
+    	if(settings_select == NOTHING)
+    	{
+    		menu_select = MAIN_MENU;
+			hcamera.menu_pointer = 1;
+    	}
+    	else
+    		settings_select = NOTHING;
         break;//SETTINGS_MENU
 
       case PROCESS_MENU:
         menu_select = AUTO_MENU;
+        hcamera.menu_pointer = 1;
         break;//PROCESS_MENU
       }
-      hcamera.menu_pointer = 1;
+
       DEV_StopPWM();
     }
     last_interrupt_time = current_time;
@@ -284,9 +304,8 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
 	if(htim->Instance == TIM4)//Check encoder @20Hz
 	{
-
 		encoder.value = __HAL_TIM_GET_COUNTER(&htim2);
-		if(auto_select == PHOTO_COUNT)
+		if(menu_select == AUTO_MENU && auto_select == PHOTO_COUNT)
 		{
 			if(encoder.value >= ENCODER_DEFAULT)
 			{
@@ -300,6 +319,58 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 			else
 				__HAL_TIM_SET_COUNTER(&htim2, ENCODER_DEFAULT);
 		}
+		else if(menu_select == SETTINGS_MENU)
+		{
+			if(encoder.value >= (ENCODER_DEFAULT + 2) || encoder.value <= (ENCODER_DEFAULT - 2))
+			{
+				if(encoder.value >= (ENCODER_DEFAULT + 2)) //Counting both pulses up and down. Take action after full step - 4 pulses
+				{
+					switch(settings_select)
+					{
+					case NOTHING:
+						break;//NOTHING
+					case MOVE_DELAY:
+						hcamera.move_delay += 100;
+						break;//MOVE_DELAY
+					case EXP_DELAY:
+						hcamera.exp_delay += 100;
+						break;//EXP_DELAY
+					case STEPS_MM:
+						hcamera.steps_per_mm += 100;
+						break;//STEPS_MM
+					case DEBOUNCE_DELAY:
+						hcamera.debounce_delay += 10;
+						break;//DEBOUNCE_DELAY
+					}
+				}
+				else if(encoder.value <= (ENCODER_DEFAULT - 2))
+				{
+					switch(settings_select)
+					{
+					case NOTHING:
+						break;//NOTHING
+					case MOVE_DELAY:
+						if(hcamera.move_delay >= 100)
+							hcamera.move_delay -= 100;
+						break;//MOVE_DELAY
+					case EXP_DELAY:
+						if(hcamera.exp_delay >= 100)
+							hcamera.exp_delay -= 100;
+						break;//EXP_DELAY
+					case STEPS_MM:
+						if(hcamera.steps_per_mm >= 100)
+							hcamera.steps_per_mm -= 100;
+						break;//STEPS_MM
+					case DEBOUNCE_DELAY:
+						if(hcamera.debounce_delay >= 10)
+							hcamera.debounce_delay -= 10;
+						break;//DEBOUNCE_DELAY
+					}
+				}
+				LCD_Update();
+				__HAL_TIM_SET_COUNTER(&htim2, ENCODER_DEFAULT);
+			}
+		}
 		else
 		{
 			if(encoder.value >= (ENCODER_DEFAULT + 2) || encoder.value <= (ENCODER_DEFAULT - 2))
@@ -311,13 +382,10 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 				}
 				else if(encoder.value <= (ENCODER_DEFAULT - 2))
 				{
-					//HAL_GPIO_WritePin(DIR_GPIO_Port, DIR_Pin, 0);
 					hcamera.direction = -1;
 				}
-
 				DEV_JogConfig();
 				LCD_Update();
-
 				__HAL_TIM_SET_COUNTER(&htim2, ENCODER_DEFAULT);
 			}
 		}

@@ -48,6 +48,10 @@
 #define PWM_PERIOD_MIN 6800
 #define PWM_PULSE_TO_FULL_SPEED 500 //Valid for current timer 1 and timer 5 period settings. If either changes, this needs to be calculated anew.
 
+#define DEBOUNCE_TIME_MS 100
+#define MOVE_TIME_MS 3000
+#define EXP_TIME_MS 3000
+#define STEPS_PER_MM 3200
 
 #define UBYTE   uint8_t
 #define UWORD   uint16_t
@@ -108,6 +112,9 @@ typedef struct
 	uint16_t photo_progress;
 	uint8_t menu_pointer;
 	uint8_t jog_speed;
+	uint32_t move_delay;
+	uint32_t exp_delay;
+	uint16_t debounce_delay;
 
 }Dev_Camera_t;
 
@@ -132,6 +139,15 @@ typedef enum
 
 typedef enum
 {
+	NOTHING = 0,
+	MOVE_DELAY,
+	EXP_DELAY,
+	STEPS_MM,
+	DEBOUNCE_DELAY
+}Dev_Settings_menu;
+
+typedef enum
+{
 	JOG_10MM = 1,
 	JOG_1MM,
 	JOG_100UM,
@@ -146,6 +162,7 @@ extern DEV_Encoder_t encoder;
 extern Dev_Camera_t hcamera;
 extern Dev_Menu_e menu_select;
 extern Dev_Auto_menu auto_select;
+extern Dev_Settings_menu settings_select;
 extern Dev_JogStep_e jog_step;
 /*-----------------------------------------------------------------------------*/
 
