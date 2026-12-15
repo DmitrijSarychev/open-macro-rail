@@ -1,667 +1,633 @@
 # Open Macro Rail
 
-An open-source automated macro photography rail for focus stacking.
+A low-cost, STM32-based automated positioning system for macro photography and focus stacking.
 
-The project is designed to automate the movement of a camera through a series of positions, allowing hundreds of focus-stacked photographs to be taken without manually moving the camera.
+The project combines embedded firmware, stepper motor control, a custom graphical user interface, camera shutter synchronization and a 3D-printed electronics enclosure.
 
-> **Project status:** Working prototype — approximately 98% complete.
-> The prototype has already been used to produce consistent focus-stack photographs. A more reproducible version is currently under development.
+**Project status:** V1 functional prototype - completed, deployed and used for macro photography.
 
-## Why?
+---
 
-Focus stacking requires taking many photographs at slightly different focus positions.
+## Project Overview
 
-Commercial motorized macro rails exist, but they can be surprisingly expensive. This project started as an engineering experiment to build a simple, inexpensive alternative using readily available components.
+Macro photography at high magnification produces images with a very shallow depth of field. Focus stacking addresses this limitation by combining multiple photographs taken at different focus positions.
 
-The main goals are:
+Manually repositioning the camera or photographed object between individual exposures is time-consuming and difficult to reproduce consistently.
 
-- Keep the electronics inexpensive.
-- Use readily available components.
-- Make the design reproducible.
-- Keep the firmware simple.
-- Release the complete design as open source.
-- Make the project accessible to hobbyists who want to experiment with automated focus stacking.
+Open Macro Rail automates this process by controlling a motorized linear rail and synchronizing its movement with the camera shutter.
 
-I am not aiming to build a high-end commercial photography product. The main goal is to build something useful, document it properly, and make it possible for other people to build their own.
+The project was initiated following a request from a macro photography enthusiast and developed as an independent personal engineering project.
 
-## Features
+## Design Objectives
 
-- Automated focus-stacking sequence
-- Configurable start and end positions
-- Configurable number of photographs
-- Automatic calculation of movement between photographs
-- Adjustable stabilization delay
-- Adjustable exposure delay
-- Bidirectional movement
-- Manual positioning mode
-- Rotary encoder control
-- Colour graphical display
-- Camera trigger through a simple wired remote interface
-- STM32-based firmware
-- Open-loop stepper control
-- 100 mm prototype travel
-- Approximately 200–250 PLN estimated component cost for the reproducible version
+- Automate focus-stacking photography.
+- Provide fine, configurable linear movement.
+- Allow independent configuration of start and end positions.
+- Automatically calculate movement increments based on the selected photograph count.
+- Synchronize camera triggering with mechanical movement.
+- Provide configurable stabilization and shutter delays.
+- Create an intuitive, standalone user interface.
+- Minimize component cost and mechanical complexity.
+- Utilize readily available electronic and mechanical components.
 
-## Hardware
+## Key Features
 
-### Controller
+- Automated focus-stacking sequences.
+- Manual bidirectional rail positioning.
+- Configurable movement increments.
+- User-defined start and end positions.
+- Configurable photograph count.
+- Automatic movement increment calculation.
+- Stepper motor acceleration and deceleration.
+- Adjustable mechanical stabilization delay.
+- Adjustable camera shutter timing.
+- Automatic return movement.
+- Sequence cancellation.
+- Color LCD graphical user interface.
+- Rotary encoder and tactile button navigation.
+- External DSLR shutter control.
+- Standalone operation without a computer.
 
-The prototype uses a **KAmod BlackPill STM32F411CE** development board.
+## Hardware Specifications
 
-The STM32F411 was selected because it provides substantially more processing power and memory than the older STM32F103-based boards I initially considered.
-
-It also provides a hardware floating-point unit and DSP instructions, which are useful capabilities for future development.
-
-Interestingly, the complete BlackPill module was approximately **36 PLN**, while a bare STM32F411 MCU was approximately **38 PLN** at the time of selection.
-
-Using the complete module therefore made sense both financially and from a development standpoint.
-
-### Main controller specifications
-
-- MCU: STM32F411CE
-- Core: ARM Cortex-M4
-- Clock: 100 MHz
-- Firmware language: C
-- Development environment: STM32CubeIDE / CMake
-- Debugging: SWD / ST-Link
-
-### MCU Peripherals
-
-The current firmware uses the following STM32 peripherals:
-
-| Peripheral | Function |
+| Component | Specification |
 |---|---|
-| TIM1 CH1 | Stepper STEP PWM |
-| TIM2 CH1/CH2 | Rotary encoder |
-| TIM3 CH1 | Display backlight PWM |
-| TIM4 | Encoder processing |
-| TIM5 | Stepper acceleration/deceleration |
-| SPI1 | Display |
-| GPIO / EXTI | Buttons |
+| Microcontroller | STM32F411 Blackpill |
+| Processor architecture | ARM Cortex-M4 |
+| Stepper motor driver | TMC2209 |
+| Stepper motor | 200 steps/revolution |
+| Lead screw | 1 mm pitch |
+| Linear travel | Approximately 100 mm |
+| Display | 1.47-inch SPI color LCD |
+| Display resolution | 172 x 320 pixels |
+| User input | Rotary encoder and tactile buttons |
+| Camera interface | Transistor-based shutter control |
+| Input power | 12 V DC |
+| Power supply | External 12 V / 2 A |
+| Logic supply | 3.3 V switching regulator |
+| Prototype construction | Custom perfboard assembly |
+| Electronics enclosure | Custom-designed, 3D-printed |
 
-## Stepper Driver
+The prototype was developed using readily available components, with component expenditure below 130 PLN, excluding the supplied linear rail and camera.
 
-The prototype uses a **TMC2130 V1.3** stepper driver.
+## System Architecture
 
-The main reason for selecting the TMC2130 was its relatively low cost combined with quiet operation using StealthChop.
+The system is built around an STM32F411 microcontroller responsible for motion control, user interaction, display rendering and camera synchronization.
 
-The driver is currently controlled using:
+The main functional subsystems are:
 
-- STEP
-- DIR
+- Motion control: hardware timers, stepper motor driver and linear positioning mechanism.
+- User interface: rotary encoder, tactile buttons and SPI color LCD.
+- Camera interface: transistor-based external shutter control.
+- Power distribution: 12 V motor supply and regulated 3.3 V logic supply.
 
-The SPI interface is connected but is not currently used for active runtime configuration.
+## Electronics Design
 
-The current prototype uses **true 1/16 microstepping**.
+The V1 controller was assembled on a custom perfboard rather than a dedicated PCB.
 
-I initially considered drivers advertised as providing 1/256 microstepping, but discovered that much of this is interpolation rather than actual 1/256 positional microstepping.
+The electronics integrate:
 
-For this application, true 1/16 microstepping proved to be sufficient.
+- STM32F411 Blackpill development board.
+- TMC2209 stepper motor driver.
+- 3.3 V switching voltage regulator.
+- Two open-collector camera trigger outputs.
+- SPI display interface.
+- Rotary encoder and button inputs.
+- External power and motor connections.
 
-A TMC2226 is being considered for a future revision because of its UART interface and additional features.
+The Blackpill development board was selected to reduce component count, simplify assembly and provide sufficient processing power and peripheral availability.
 
----
+A dedicated PCB is planned for the next hardware revision.
 
-## Motion System
+### Power Supply
 
-The prototype uses:
+The system operates from an external 12 V / 2 A DC power supply.
 
-- NEMA17 stepper motor
-- Approximately 1 A motor current
-- M6 × 1 mm lead screw
-- Linear ball bearing rail
-- Flexible aluminium motor coupling
+The stepper motor driver is supplied directly from the 12 V rail, while the logic circuitry operates from a regulated 3.3 V supply.
 
-The reproducible version is designed around a smaller:
+Initial experiments with a 5 V motor supply demonstrated reduced motor performance and increased driver heating under the tested conditions.
 
-- NEMA11 stepper
-- Approximately 0.6 A
-- Integrated motor/lead-screw/linear-bearing rail
+The 12 V configuration provided more satisfactory operating characteristics.
 
-The reproducible rail is based on an inexpensive commercially available linear rail assembly containing:
+## Firmware
 
-- Aluminium housing
-- Linear bearing
-- Trapezoidal lead screw
-- Brass nut
-- Integrated NEMA11 motor
+The firmware was developed in C using STM32CubeIDE and STM32 HAL.
 
-The rail costs approximately 60 PLN from Chinese suppliers.
+V1 uses a bare-metal, interrupt-driven architecture.
 
-The prototype has **100 mm of travel**.
+The main firmware responsibilities include:
 
-Rails with different travel lengths are also available, so the basic design can potentially be adapted to approximately 50–300 mm travel.
+- User input processing.
+- Button debouncing.
+- Hardware-based rotary encoder processing.
+- Menu navigation.
+- Motion parameter calculation.
+- Hardware timer configuration.
+- Stepper motor pulse generation.
+- Acceleration and deceleration.
+- Automated photography sequence control.
+- Camera shutter synchronization.
+- LCD communication and rendering.
 
----
+An RTOS was not required for the initial implementation. The bare-metal architecture also allowed more RAM to remain available for graphical rendering.
 
-## Step Resolution
+### Motion Control
 
-With:
+Stepper motor control is implemented using hardware-generated step pulses.
 
-- 1 mm lead screw pitch
-- 3200 commanded microsteps per revolution
+Hardware timers are responsible for pulse generation, with firmware adjusting the pulse frequency to implement acceleration and deceleration.
 
-the theoretical commanded movement per microstep is:
+An initial implementation used a separate timer for acceleration control. This approach was subsequently replaced by integrating acceleration and deceleration into the existing step pulse generation mechanism.
 
-**0.3125 µm**
+This reduced peripheral usage and simplified the timing relationship between motor movement and speed adjustment.
 
-This is a **commanded step resolution**, not a measurement of mechanical accuracy or repeatability.
+Acceleration and deceleration are used to reduce:
 
-The actual mechanical accuracy depends on factors such as:
+- Mechanical vibration.
+- Abrupt changes in motor speed.
+- Risk of missed steps.
+- Disturbance of the photography setup.
 
-- Lead screw accuracy
-- Backlash
-- Bearing movement
-- Frame rigidity
-- Motor behaviour
-- Microstepping linearity
-- Mechanical loading
+### Positioning Resolution
 
-I currently do not have measurement equipment capable of characterising these effects accurately.
+The theoretical commanded movement increment is determined by the lead screw pitch, motor step count and externally commanded microstepping configuration.
 
-No significant backlash has been observed during practical testing.
+For a 1 mm lead screw, a 200-step motor and 1/16 microstepping:
 
----
+    Movement increment = 1 mm / (200 x 16)
+                       = 0.0003125 mm
+                       = 0.3125 µm
+                       = 312.5 nm
 
-## Motor Speed
+This value represents theoretical commanded movement resolution, not independently measured positioning accuracy.
 
-The highest tested step frequency is approximately **5 kHz**.
+Actual positioning performance depends on mechanical backlash, lead screw tolerances, motor characteristics, loading and microstep linearity.
 
-Above this frequency, the motor began to lose steps.
+Internal microstep interpolation performed by the motor driver should not be confused with externally addressable positioning resolution.
 
-Maximum motor RPM is not particularly important for this application. Focus stacking requires controlled small movements rather than high-speed travel.
+### Relative Positioning
 
----
+V1 implements open-loop relative positioning.
 
-## Display
+The operator manually establishes the required start and end positions before initiating an automated sequence.
 
-The prototype uses a:
+Absolute position referencing, homing and automatic travel limit detection were deliberately omitted from the initial prototype to reduce hardware complexity and component cost.
 
-**Waveshare 1.47" colour SPI display**
+The operator is responsible for keeping the rail within its mechanical travel limits.
 
-Resolution:
+Automatic travel limit protection and sensorless homing are being considered for future revisions.
 
-**320 × 172 pixels**
+## Camera Interface
 
-The display was selected mainly because it was inexpensive and readily available.
+The camera interface emulates the electrical operation of an external wired DSLR remote shutter release.
 
-The display interface currently operates at approximately **50 Mbit/s SPI**.
+The interface was developed after examining the original remote trigger and verifying its electrical behavior and signal polarity.
 
-The UI was written specifically for this project rather than using a graphical framework.
+Two open-collector transistor outputs reproduce the contact closures used by the original remote trigger.
 
----
+The hardware provides independent outputs for focus and shutter control, allowing the triggering sequence to be adapted to camera requirements.
 
-## Display Memory
+The original remote trigger operated using a focus-then-shutter sequence. Practical testing established that a dedicated autofocus operation was unnecessary for the intended macro photography workflow.
 
-One of the more difficult problems during development was the display framebuffer.
+Adjustable timing parameters allow the operator to account for mechanical stabilization and camera exposure requirements.
 
-A complete framebuffer was initially attempted, but this caused memory problems and eventually HardFaults.
+Compatibility has been verified with the camera used during prototype development.
 
-The current implementation uses approximately one quarter of the screen framebuffer at a time.
+Compatibility with other camera models and manufacturers has not yet been established.
 
-The quarter buffer requires approximately:
+## Graphical User Interface
 
-**27.5 KB**
+The user interface was designed specifically for standalone operation, eliminating the need for a computer or external control application.
 
-The screen is updated in quarters rather than keeping the entire framebuffer in RAM.
+A color SPI LCD provides access to manual positioning, configuration and automated photography functions.
 
-I also modified the original Waveshare display library so that pixels are loaded into a buffer and transferred in bulk instead of being drawn individually.
+The interface uses four button functions:
 
-This removed the visible "drawing" effect during screen updates and made the display appear to refresh instantly.
+- UP
+- DOWN
+- ENTER
+- BACK
 
-The current implementation does not use DMA.
+The ENTER button is integrated into the rotary encoder.
 
-## User Interface
+The encoder is used for manual rail movement and numerical parameter adjustment.
 
-The controller has:
+### Independent Positioning Controls
 
-- UP button
-- DOWN button
-- RETURN button
-- ENTER button
-- Rotary encoder
+A key interface design decision was to separate movement increment selection from movement execution.
 
-The encoder is used for numerical values such as:
+The UP and DOWN buttons select the movement increment, while rotating the encoder moves the rail by the selected amount.
 
-- Position
-- Number of photographs
-- Delays
-- Other configuration values
+This allows the operator to switch between coarse and fine positioning without repeatedly entering and exiting configuration menus.
 
-The encoder provides a much smoother interface than trying to change positions using buttons alone.
+The same encoder is used to adjust numerical parameters such as the photograph count, allowing large numerical adjustments without repeated button presses.
 
----
+The interface was independently designed and evaluated with the intended end user.
 
-## Manual Mode
+### LCD Driver and Rendering
 
-Manual mode allows the user to position the camera manually.
+The display interface uses SPI communication and controller-specific LCD commands.
 
-Available movement increments include:
+Development involved working with the display controller documentation, adapting existing driver code and implementing graphical rendering functionality.
+
+Due to the limited RAM available on the microcontroller, full-screen framebuffer rendering was avoided.
+
+Instead, a smaller reusable rendering buffer is used to prepare and transfer individual graphical elements.
+
+This approach significantly reduces memory requirements for text-based graphical interfaces.
+
+Display elements are refreshed when their content changes rather than continuously redrawing the entire screen.
+
+This reduces unnecessary SPI traffic and processing overhead while maintaining a responsive, flicker-free user interface under the tested operating conditions.
+
+### Alternative Display Support
+
+An alternative 1.28-inch round LCD with a resolution of 240 x 240 pixels has also been successfully evaluated during preliminary development for V2.
+
+The rectangular and round displays use different display controllers.
+
+Although their higher-level rendering operations are similar, controller-specific initialization sequences and commands differ.
+
+Future firmware revisions are intended to introduce a common display abstraction with separate controller-specific driver implementations.
+
+The proposed architecture separates:
+
+- Application and menu logic.
+- Graphical rendering functions.
+- Display-specific layout and configuration.
+- Controller-specific initialization and commands.
+- Low-level SPI communication.
+
+This approach is intended to simplify the introduction of additional display variants and reduce dependency on the availability of a single LCD module.
+
+Alternative display support is currently experimental and is not part of the deployed V1 configuration.
+
+## Automated Photography Workflow
+
+A typical photography sequence consists of the following steps:
+
+1. Configure the required stabilization and exposure delays.
+2. Manually position the rail at the desired starting point.
+3. Confirm the start position.
+4. Move the rail to the desired end position.
+5. Confirm the end position.
+6. Configure the required photograph count.
+7. Start the automated sequence.
+8. Allow the controller to perform successive positioning and camera triggering operations.
+9. Complete the sequence and automatically return to the starting position.
+
+Once configured, the system performs the photography sequence without requiring continuous operator interaction.
+
+## Mechanical Design
+
+The project uses a commercially available linear positioning mechanism combined with a stepper motor and mechanical coupling.
+
+The mechanical approach prioritizes:
+
+- Low component cost.
+- Minimal custom manufacturing.
+- Readily available replacement components.
+- Simple assembly.
+- Ease of maintenance.
+
+A custom electronics enclosure was designed and manufactured using 3D printing.
+
+The enclosure provides access to the display, controls and external connections while allowing the electronics to remain accessible for maintenance and future modifications.
+
+A 3 mm rubber sheet attached to the underside of the enclosure prevents unwanted sliding during operation.
+
+The next hardware revision will retain the same design philosophy, minimizing the number of custom mechanical components required to reproduce the system.
+
+## Testing and Validation
+
+The prototype was evaluated through subsystem testing, repeated positioning tests and practical photography sessions.
+
+### Motion Repeatability
+
+A simple mechanical reference indicator was constructed using a reference mark on the lead screw knob and a stationary pointer.
+
+The indicator was used to observe lead screw rotation and detect cumulative rotational positioning errors during repeated movements.
+
+The rail was repeatedly moved in both directions using different commanded movement increments, including:
 
 - 10 mm
 - 1 mm
-- Smaller increments
-- Down to the theoretical microstep resolution
+- 0.1 mm
+- Finer increments available through the user interface
 
-The display shows the current position.
+With a lead screw pitch of 1 mm, each complete revolution corresponds to a nominal linear displacement of 1 mm.
 
-UP and DOWN select the movement increment.
+Testing was performed across the entire 100 mm travel range.
 
-The rotary encoder moves the camera.
+Repeated return movements showed consistent alignment with the mechanical reference within the observation limits of the test method.
 
----
+No cumulative rotational positioning errors were observed under the tested operating conditions.
 
-## Automatic Mode
+This provided qualitative verification of motion repeatability without requiring expensive displacement measurement equipment.
 
-Automatic mode performs a complete focus-stacking sequence.
+The test method does not establish absolute linear positioning accuracy, mechanical backlash or individual microstep accuracy.
 
-The basic procedure is:
+Laboratory-grade displacement measurement has not been performed.
 
-1. Set the initial position.
-2. Set the final position.
-3. Select the number of photographs.
-4. Start the sequence.
-5. The rail moves to each required position.
-6. The system waits for stabilization.
-7. The camera is triggered.
-8. The system waits for the exposure delay.
-9. The next position is calculated.
-10. The process repeats.
-11. The rail returns to the original position when finished.
+### Functional Testing
 
-The distance between photographs is calculated from the selected start and end positions and the number of photographs.
+Functional evaluation covered the following system functions:
 
-There is currently no direct "distance between photographs" setting.
+- Manual bidirectional positioning.
+- Movement increment selection.
+- Repeated positioning across the available travel range.
+- Start and end position configuration.
+- Automated photography sequences.
+- Motor acceleration and deceleration.
+- Camera shutter triggering.
+- Adjustable stabilization and exposure delays.
+- Automatic return movement.
+- Display rendering and refresh behavior.
+- Rotary encoder and button input processing.
 
----
+### End-User Evaluation
 
-## Settings
+The prototype was provided to a macro photography enthusiast for practical evaluation under real operating conditions.
 
-The current settings include:
+Feedback from photography sessions resulted in several improvements:
 
-- Stabilization delay
-- Exposure delay
-- Steps per revolution
-- Button debounce delay
+- Adjustable shutter timing.
+- Adjustable mechanical stabilization delay.
+- Improved button debouncing.
+- Firmware bug fixes.
 
-Persistent settings storage is planned for a future revision.
+The resulting prototype is operational and has been successfully used to produce focus-stacked macro photographs.
 
----
+The operator can configure the required positioning range and photograph count, initiate the sequence and leave the equipment to complete the photography process independently.
 
-# Firmware
+The positive end-user feedback confirmed that the prototype fulfilled its primary functional and usability objectives.
 
-The firmware is written in **C**.
+## Development Constraints and Engineering Decisions
 
-The current architecture is deliberately simple:
+The project was developed with a strong emphasis on affordability, practical functionality and ease of operation.
 
-- Superloop
-- Interrupt-driven peripherals
+The initial development objective was to validate the complete system and deliver a usable device before investing in a dedicated PCB and a more generalized firmware architecture.
+
+Several engineering decisions were made specifically to address these constraints:
+
+| Constraint | Design decision |
+|---|---|
+| Limited budget | Readily available development boards and electronic modules |
+| Limited RAM | Reusable partial rendering buffer |
+| Peripheral usage | Integrated motion timing and acceleration control |
+| Mechanical complexity | Commercially available linear positioning mechanism |
+| User interaction | Independent movement selection and execution controls |
+| Camera compatibility | Electrical emulation of an existing wired remote |
+| Display processing overhead | Content-driven display updates |
+| Prototype development effort | Perfboard construction and bare-metal firmware |
+| Maintenance | Accessible, removable electronics enclosure |
+
+The active development effort required several weekends.
+
+The functional prototype was subsequently refined based on feedback from the intended end user.
+
+## V1 Firmware Status
+
+The source code included in this repository represents the original functional prototype.
+
+Development prioritized hardware bring-up, motion control, user interaction and practical photography validation.
+
+The current implementation contains prototype-stage design decisions and technical debt that will be addressed in subsequent revisions.
+
+Areas identified for improvement include:
+
+- Separation of application logic from peripheral and display drivers.
+- Modularization of motion control.
+- Replacement of blocking sequence execution with a more structured execution model.
+- Review of shared data access between interrupt handlers and application code.
+- Improved sequence cancellation and error handling.
+- Improved parameter validation.
+- Expanded firmware documentation and testing.
+
+V1 is intentionally retained as a functional development baseline and as a record of the original implementation.
+
+The next revision will focus on firmware maintainability, robustness, hardware reproducibility and support for alternative components.
+
+## Known Limitations
+
+- No dedicated controller PCB.
+- No automatic homing.
+- No automatic travel limit detection.
+- Open-loop relative positioning.
+- No hardware watchdog implementation.
+- No independently measured absolute positioning accuracy.
+- Camera compatibility verified only with the tested setup.
+- Display implementation currently tied to the selected controller.
+- Prototype-stage firmware architecture.
+- Incomplete electrical and assembly documentation.
+
+The current version is a functional engineering prototype rather than a production-ready or fully documented reference design.
+
+## V2 Development Roadmap
+
+The next revision will build upon the functionality and practical experience gained during V1 development.
+
+Rather than significantly expanding the feature set, V2 will primarily focus on hardware reproducibility, firmware architecture, maintainability and operational robustness.
+
+### Hardware Improvements
+
+- Dedicated controller PCB designed in KiCad.
+- Complete electrical schematic.
+- Improved connector selection and placement.
+- Hardware filtering of mechanical button inputs.
+- Improved power distribution and decoupling.
+- Evaluation of alternative stepper motor drivers.
+- Evaluation of sensorless homing and travel limit detection.
+- Improved camera connection interface.
+- Revised electronics enclosure.
+- Identification of readily available linear positioning mechanisms.
+- Improved camera mounting solution.
+
+### Firmware Improvements
+
+- Modular firmware architecture.
+- Clear separation between application logic and hardware interfaces.
+- Dedicated motion control module.
+- Non-blocking photography sequence state machine.
+- Improved interrupt handling and shared data management.
+- Improved movement increment calculation and rounding.
+- Robust sequence cancellation and recovery.
+- Input parameter validation.
+- Hardware watchdog implementation.
+- Improved fault detection and handling.
+- Removal of unused development and demonstration code.
+- Consistent coding conventions and documentation.
+
+### Display Architecture
+
+V2 will introduce a common display interface supporting multiple LCD configurations.
+
+Controller-specific implementations will handle initialization sequences, addressing, orientation and other hardware-dependent operations.
+
+Higher-level graphical rendering and application logic will remain independent of the selected display controller wherever practical.
+
+Display-specific layouts will accommodate differences in resolution, aspect ratio and physical display geometry.
+
+Initially considered display variants:
+
+| Display | Resolution | Development status |
+|---|---|---|
+| 1.47-inch rectangular LCD | 172 x 320 | Operational in V1 |
+| 1.28-inch round LCD | 240 x 240 | Preliminary evaluation completed |
+
+Additional display variants may be introduced depending on component availability and application requirements.
+
+### Documentation and Reproducibility
+
+The long-term objective is to provide sufficient documentation for independent construction, modification and further development of the system.
+
+Planned documentation includes:
+
+- Electrical schematics.
+- KiCad PCB design files.
+- Bill of materials.
+- Mechanical design files.
+- Printable enclosure models.
+- Assembly instructions.
+- Firmware build and programming instructions.
+- Hardware configuration guide.
+- User manual.
+- Testing and validation procedures.
+- Supported component variants.
+
+## Technologies and Engineering Competencies
+
+### Embedded Software
+
+- Embedded C
+- ARM Cortex-M4
+- STM32F4
+- STM32 HAL
+- STM32CubeIDE
+- Bare-metal firmware development
+- Interrupt-driven architecture
 - Hardware timers
-- Simple state machine for the UI
-- Separate source files for major functional areas
+- PWM generation
+- SPI communication
+- GPIO and EXTI
+- Hardware rotary encoder interface
+- Memory-efficient graphical rendering
+- Application state management
 
-The compiled firmware is approximately **30 KB**.
+### Electronics
 
-The UI menu is implemented as a state machine divided into states and substates.
+- Stepper motor driver integration
+- Switching voltage regulation
+- Transistor-based signal interfaces
+- Digital input processing
+- Hardware prototyping
+- Peripheral integration
+- Electrical troubleshooting
 
-The automatic focus-stacking sequence itself is intentionally simple.
+### Motion Control
 
-Conceptually it performs:
+- Open-loop stepper motor control
+- Microstepping
+- Acceleration and deceleration
+- Relative positioning
+- Automated movement sequences
+- Qualitative motion repeatability testing
 
-```text
-    move to next position
-    wait for stabilization
-    trigger camera
-    wait for exposure
-    increment photo counter
-    repeat until done
-    return to initial position
-```
-# Mechanical Design
+### Mechanical Design
 
-The mechanical design was created in **Onshape**.
+- Electromechanical system integration
+- Electronics enclosure design
+- Additive manufacturing
+- Design for assembly and maintenance
 
-The prototype enclosure was printed using:
+### System Engineering
 
-- Bambu Lab P1S
-- Black PLA
+- Functional requirement definition
+- Component selection
+- Cost optimization
+- Hardware and software integration
+- User interface design
+- Functional prototyping
+- Practical system validation
+- Iterative development based on end-user feedback
 
-The complete system with camera weighs approximately:
+## Engineering Contributions
 
-**1 kg**
+The project was independently developed, covering the complete development process from initial requirements to a functional, deployed prototype.
 
-The intended camera payload is approximately:
+My responsibilities included:
 
-**0.5 kg**
+- Functional requirement definition in cooperation with the end user.
+- System architecture and component selection.
+- Electronics design and prototype assembly.
+- Embedded firmware development.
+- Stepper motor control implementation.
+- Camera shutter interface development.
+- LCD driver adaptation and graphical rendering.
+- User interface design and implementation.
+- Mechanical integration and enclosure design.
+- Hardware and firmware troubleshooting.
+- Functional testing and practical validation.
+- Iterative improvements based on end-user feedback.
 
-The camera mount uses the standard:
+## Project Status
 
-**1/4" camera mounting screw**
+### V1 - Functional Prototype
 
-A lens support may be added in a future revision.
+- [x] Functional electronics prototype
+- [x] Embedded firmware
+- [x] Manual positioning
+- [x] Automated focus-stacking sequences
+- [x] Graphical user interface
+- [x] Camera shutter synchronization
+- [x] Electronics enclosure
+- [x] Functional testing
+- [x] End-user evaluation
+- [x] Practical photography validation
 
-The prototype required a custom motor adapter and camera mounting link.
+### V2 - Planned Development
 
-The reproducible version is designed to minimise the number of custom mechanical parts by using an inexpensive integrated motor/rail assembly.
+- [ ] Dedicated controller PCB
+- [ ] Complete electrical documentation
+- [ ] Refactored firmware architecture
+- [ ] Common display abstraction
+- [ ] Multiple LCD controller variants
+- [ ] Improved motion control robustness
+- [ ] Automatic travel limit protection
+- [ ] Improved mechanical integration
+- [ ] Complete bill of materials
+- [ ] Assembly and configuration instructions
+- [ ] Expanded testing and validation
 
----
+## Open-Source Development
 
-# Electronics
+Open Macro Rail is intended to evolve into an accessible, reproducible and modifiable open-source macro photography platform.
 
-The first prototype was built using perfboard.
+The objective is to provide photographers and embedded systems enthusiasts with an affordable alternative to commercial automated focus-stacking equipment.
 
-This was useful for rapid experimentation but is obviously not ideal as a reproducible design.
+The original V1 firmware is published as a functional prototype and development baseline.
 
-The next version will use a dedicated PCB.
+Future revisions will progressively introduce improved firmware, dedicated hardware designs and comprehensive documentation.
 
-The prototype power supply is:
+Third-party software components retain their respective licenses and copyright notices.
 
-- 12 V DC
-- 2 A
-- Generic 230 V AC wall adapter
+## Author
 
-The main electronics are powered from this supply.
+**Dmitrij Sarychev**
 
----
+Embedded Software Engineer
 
-# Development Story
+Interests and areas of development:
 
-The project started as a one-off engineering experiment rather than as a planned open-source product.
+- Embedded systems
+- Microcontroller-based control systems
+- Electronics design
+- Real-time firmware
+- Electromechanical system integration
+- Measurement and automation systems
 
-The development process roughly followed:
-
-1. Build the basic electronics.
-2. Get the stepper motor working.
-3. Implement the display.
-4. Build the basic UI.
-5. Implement camera triggering.
-6. Implement automatic movement.
-7. Test focus-stacking sequences.
-8. Design and print an enclosure.
-9. Improve the mechanical arrangement.
-10. Convert the one-off prototype into a reproducible open-source design.
-
-The prototype was initially quite clunky.
-
-It worked, but the electronics were mounted on perfboard and the mechanical arrangement was not particularly elegant.
-
-Once the basic system proved that it could actually produce useful focus stacks, the project evolved into something intended to be reproducible by other people.
-
----
-
-# Interesting Engineering Problems
-
-## Display Memory
-
-The display framebuffer caused one of the most interesting debugging problems.
-
-The build analyzer suggested that only a relatively small portion of RAM was being used, but attempting to use a complete framebuffer resulted in memory problems and HardFaults.
-
-The eventual solution was to use a quarter-screen framebuffer and transfer the screen in sections.
-
-This also made the display implementation considerably more predictable.
-
----
-
-## Microstepping
-
-The project also changed my understanding of microstepping.
-
-I initially considered drivers advertised as having 1/256 microstepping.
-
-After looking more closely at how the drivers actually operate, I realised that the advertised resolution was based partly on interpolation.
-
-The project therefore settled on true 1/16 microstepping for the prototype.
-
----
-
-## Motor Control
-
-Getting the stepper motor to accelerate and decelerate reliably was another part of the development process.
-
-The current implementation uses hardware timers to generate the step signal and control acceleration/deceleration.
-
-The motor was tested up to approximately 5 kHz step frequency before step losses became noticeable.
-
-Maximum motor RPM is not particularly important for this application. Focus stacking requires controlled small movements rather than high-speed travel.
+GitHub: [DmitrijSarychev](https://github.com/DmitrijSarychev)
 
 ---
 
-# Testing
-
-Testing is currently performed using a working camera setup and an external tester.
-
-The prototype has already produced usable and consistent focus-stack photographs.
-
-The tester provides feedback on:
-
-- User interface
-- Movement behaviour
-- Sequence operation
-- Practical usability
-- Bugs and unexpected behaviour
-
-The prototype is currently approximately **98% complete**.
-
-The remaining work is primarily refinement rather than proving that the basic concept works.
-
-# Current Limitations
-
-The current prototype deliberately keeps the control system simple.
-
-There is currently:
-
-- No homing procedure
-- No limit switches
-- No motor encoder
-- No step-loss detection
-- No closed-loop position feedback
-- No camera feedback
-- No persistent settings
-- No watchdog
-- No advanced error handling
-- No wireless communication
-- No automatic camera configuration
-
-The system is therefore fundamentally an **open-loop motion controller**.
-
-This is considered an acceptable compromise for the current project because the application does not require industrial-grade positioning accuracy.
-
----
-
-# Reliability and Safety
-
-The current firmware does not implement extensive fault handling.
-
-For example, it does not currently detect:
-
-- Mechanical obstruction
-- Motor stall
-- Lost steps
-- Camera failure
-- Unexpected power loss
-
-The project should therefore be considered experimental equipment rather than safety-critical machinery.
-
-Do not rely on it for unattended operation where failure could damage expensive equipment.
-
----
-
-# Reproducible Version
-
-The next version is intended to make the project easier to reproduce.
-
-The goal is not to manufacture a large commercial product.
-
-Instead, the aim is to make the design inexpensive enough that an individual hobbyist can build one without spending hundreds of dollars on specialised macro equipment.
-
-People who do not have the tools or time to build one themselves could potentially have one assembled for them, but the complete design will remain open.
-
----
-
-# Planned Development
-
-The following improvements are planned:
-
-- Dedicated PCB
-- Complete BOM
-- Test reproducible rail assembly
-- Firmware cleanup
-- External Flash memory
-- Store graphics on external Flash
-- Experiment with direct DMA transfers from external Flash to display
-- Persistent settings
-- Improved user interface
-- More convenient firmware update mechanism
-- Improve component availability
-- Reduce the number of custom mechanical parts
-- Stability testing
-- Additional testing of the reproducible mechanical design
-- More polished documentation
-
-# Possible Future Improvements
-
-Some ideas are being considered but are not currently part of the core design:
-
-- TMC2226 driver
-- UART configuration of the stepper driver
-- Improved stepper diagnostics
-- Limit switches
-- Homing
-- Additional display options
-- Larger travel ranges
-- Improved camera compatibility
-- Additional automation features
-
-Camera-specific communication is deliberately not a current priority.
-
-Different camera manufacturers use different electronic interfaces and protocols, while the simple wired-trigger approach already provides the functionality required for the project.
-
----
-
-# Open Source
-
-The intention is to release the complete project.
-
-The repository is intended to eventually contain:
-
-- Firmware
-- Source code
-- Schematics
-- PCB design
-- CAD files
-- 3D-print files
-- Bill of Materials
-- Assembly information
-- Documentation
-- Photos
-- Example configurations
-
-The project is being developed with reproducibility in mind rather than keeping the design as a personal one-off prototype.
-
----
-
-# What I Learned
-
-This project started primarily as an embedded development experiment.
-
-Some of the more useful lessons were:
-
-- Microstepping specifications require careful reading.
-- RAM usage in embedded systems can be less obvious than build reports suggest.
-- Display libraries designed around individual pixel operations can become a bottleneck.
-- A simple framebuffer strategy can dramatically improve display performance.
-- Cheap development boards can sometimes be more economical than individual MCUs.
-- Mechanical design matters just as much as firmware when building a motion system.
-- A prototype that works is very different from a design that someone else can reproduce.
-- Open-loop control can be perfectly adequate when the application requirements are understood and kept reasonable.
-
-The project also provided a useful opportunity to combine:
-
-**embedded firmware + electronics + motion control + mechanical design + user interface + 3D printing**
-
-into one complete system.
-
----
-
-# Current Status
-
-### Prototype
-
-**Working**
-
-- Motor control
-- Manual movement
-- Automatic focus stacking
-- Camera triggering
-- Display
-- User interface
-- Enclosure
-- Real-world focus-stack testing
-
-### Reproducible Version
-
-**In development**
-
-- Mechanical design
-- Dedicated PCB
-- BOM
-- Component validation
-- Firmware cleanup
-- Documentation
-
----
-
-# Acknowledgements
-
-This project uses components and development resources from various manufacturers and suppliers.
-
-Particular thanks go to:
-
-- Waveshare for the display hardware and example resources
-- STMicroelectronics for the STM32 ecosystem
-- Trinamic / Analog Devices for the TMC stepper-driver technology
-- The open-source embedded development community
-
-Third-party software and library licenses will be documented separately before release.
-
----
-
-# License
-
-The project is intended to be released as open source.
-
-The final repository will specify appropriate licenses for:
-
-- Firmware/software
-- Hardware designs
-- CAD files
-- Documentation
-
-Third-party libraries and resources remain subject to their respective licenses.
-
----
-
-# Disclaimer
-
-This is an experimental open-source project.
-
-The hardware and firmware are provided for experimentation and personal use.
-
-No guarantee is made regarding:
-
-- Mechanical accuracy
-- Positioning repeatability
-- Long-term reliability
-- Camera compatibility
-- Safe unattended operation
-
-Use appropriate precautions when operating the system with expensive cameras or other equipment.
-
----
-
-# Project Goal
-
-The ultimate goal is simple:
-
-**Build a useful macro rail, make it inexpensive, document how it works, and let other people build one too.**
+*Open Macro Rail - making automated macro photography more accessible through embedded engineering and open-source development.*
